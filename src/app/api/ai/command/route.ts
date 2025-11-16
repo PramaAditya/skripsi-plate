@@ -1,7 +1,7 @@
 import type { ChatMessage, ToolName } from '@/components/editor/use-chat';
 import type { NextRequest } from 'next/server';
 
-import { createGateway } from '@ai-sdk/gateway';
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import {
   type LanguageModel,
   type UIMessageStreamWriter,
@@ -42,18 +42,18 @@ export async function POST(req: NextRequest) {
     value: children,
   });
 
-  const apiKey = key || process.env.AI_GATEWAY_API_KEY;
+  const apiKey = key || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
 
   if (!apiKey) {
     return NextResponse.json(
-      { error: 'Missing AI Gateway API key.' },
+      { error: 'Missing Google API key.' },
       { status: 401 }
     );
   }
 
   const isSelecting = editor.api.isExpanded();
 
-  const gatewayProvider = createGateway({
+  const google = createGoogleGenerativeAI({
     apiKey,
   });
 
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
             enum: isSelecting
               ? ['generate', 'edit', 'comment']
               : ['generate', 'comment'],
-            model: gatewayProvider(model || 'google/gemini-2.5-flash'),
+            model: google(model || 'gemini-2.5-flash'),
             output: 'enum',
             prompt: getChooseToolPrompt(messagesRaw),
           });
@@ -82,13 +82,13 @@ export async function POST(req: NextRequest) {
 
         const stream = streamText({
           experimental_transform: markdownJoinerTransform(),
-          model: gatewayProvider(model || 'openai/gpt-4o-mini'),
+          model: google(model || 'gemini-2.5-flash'),
           // Not used
           prompt: '',
           tools: {
             comment: getCommentTool(editor, {
               messagesRaw,
-              model: gatewayProvider(model || 'google/gemini-2.5-flash'),
+              model: google(model || 'gemini-2.5-flash'),
               writer,
             }),
           },
@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
                     role: 'user',
                   },
                 ],
-                model: gatewayProvider(model || 'openai/gpt-4o-mini'),
+                model: google(model || 'gemini-2.5-flash'),
               };
             }
           },

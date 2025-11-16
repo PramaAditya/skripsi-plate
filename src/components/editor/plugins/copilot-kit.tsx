@@ -29,17 +29,34 @@ export const CopilotKit = [
   - CRITICAL: Avoid starting a new block. Do not use block formatting like >, #, 1., 2., -, etc. The suggestion should continue in the same block as the context.
   - If no context is provided or you can't generate a continuation, return "0" without explanation.`,
         },
-        onError: () => {
+        onError: (error) => {
+          console.error('[copilot-kit.tsx] onError triggered:', error);
+          console.log('[copilot-kit.tsx] Falling back to mock lorem ipsum');
           // Mock the API response. Remove it when you implement the route /api/ai/copilot
           api.copilot.setBlockSuggestion({
             text: stripMarkdown(faker.lorem.sentence()),
           });
         },
         onFinish: (_, completion) => {
-          if (completion === '0') return;
+          console.log('[copilot-kit.tsx] onFinish called with completion:', {
+            completion,
+            completionLength: completion?.length || 0,
+            completionPreview: completion?.substring(0, 100),
+          });
+          
+          if (completion === '0') {
+            console.log('[copilot-kit.tsx] Completion is "0", not setting suggestion');
+            return;
+          }
 
+          const stripped = stripMarkdown(completion);
+          console.log('[copilot-kit.tsx] Setting block suggestion:', {
+            strippedText: stripped,
+            strippedLength: stripped.length,
+          });
+          
           api.copilot.setBlockSuggestion({
-            text: stripMarkdown(completion),
+            text: stripped,
           });
         },
       },
